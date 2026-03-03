@@ -1,0 +1,21 @@
+# Uploads utilisateurs (photos, documents)
+assets/uploads/*
+!assets/uploads/.gitkeep
+
+# Fichiers de logs
+*.log
+logs/
+
+# Fichiers système Windows/Mac
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+
+# Fichiers de config locaux (si tu en crées un jour)
+config/local.php
+.env
