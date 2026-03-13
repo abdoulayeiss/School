@@ -1,18 +1,30 @@
 <?php
+$conn->set_charset("utf8mb4");
 /**
  * Configuration de la base de données
  * Modifier selon votre configuration XAMPP
  */
 
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'school_db');
-define('DB_USER', 'root');
-define('DB_PASS', '');          // Laisser vide si XAMPP par défaut
+// Chargement .env local si présent (développement XAMPP)
+$_envFile = __DIR__ . '/../.env';
+if (file_exists($_envFile)) {
+    foreach (file($_envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $_line) {
+        if (str_starts_with(trim($_line), '#') || !str_contains($_line, '=')) continue;
+        [$_k, $_v] = explode('=', $_line, 2);
+        $_ENV[trim($_k)] = trim($_v);
+        putenv(trim($_k) . '=' . trim($_v));
+    }
+}
+
+define('DB_HOST',    $_ENV['DB_HOST']    ?? getenv('DB_HOST')    ?: 'localhost');
+define('DB_NAME',    $_ENV['DB_NAME']    ?? getenv('DB_NAME')    ?: 'school_db');
+define('DB_USER',    $_ENV['DB_USER']    ?? getenv('DB_USER')    ?: 'root');
+define('DB_PASS',    $_ENV['DB_PASS']    ?? getenv('DB_PASS')    ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
-define('APP_NAME', 'ISDB - Gestion Scolaire');
+define('APP_NAME',   $_ENV['APP_NAME']  ?? getenv('APP_NAME')   ?: 'ISDB - Gestion Scolaire');
 define('APP_VERSION', '1.0.0');
-define('BASE_URL', 'http://localhost/school_app/');
+define('BASE_URL',   $_ENV['BASE_URL']  ?? getenv('BASE_URL')   ?: 'http://localhost/school_app/');
 define('UPLOAD_PATH', __DIR__ . '/../assets/uploads/');
 // Calcul automatique de l'année académique
 // Règle : le nouvel exercice démarre en septembre (mois >= 9)
