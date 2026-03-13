@@ -17,9 +17,6 @@ if (isLoggedIn()) {
         case 'pedagogie':
             header('Location: ' . BASE_URL . 'views/pedagogie/dashboard.php');
             break;
-        case 'comptabilite':
-            header('Location: ' . BASE_URL . 'views/comptabilite/dashboard.php');
-            break;
         default:
             header('Location: ' . BASE_URL . 'auth/logout.php');
     }

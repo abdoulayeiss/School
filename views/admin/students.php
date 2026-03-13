@@ -15,6 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $niveauEtude = sanitize($_POST['niveau_etude_autre'] ?? '') ?: 'Autre';
         }
 
+        // Filière "Autre" → niveau personnalisé dans niveau_etude
+        $filiereNomPost = $_POST['f_filiere_nom_raw'] ?? '';
+        if ($filiereNomPost === 'autre') {
+            $_POST['classe_id']   = 0;
+            // Le champ niveau_etude_autre sera utilisé pour stocker le niveau personnalisé
+        }
+
         $data = [
             'matricule'        => sanitize($_POST['matricule']        ?? ''),
             'nom'              => sanitize($_POST['nom']              ?? ''),
@@ -23,11 +30,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             'date_naissance'   => $_POST['date_naissance'] ?: null,
             'lieu_naissance'   => sanitize($_POST['lieu_naissance']   ?? ''),
             'telephone'        => sanitize($_POST['telephone']        ?? ''),
-            'cni'              => sanitize($_POST['cni']              ?? ''),
+            'cni'              => sanitize($_POST['cni']              ?? '') ?: null,
             'niveau_etude'     => $niveauEtude ?: null,
             'telephone_tuteur' => sanitize($_POST['telephone_tuteur'] ?? ''),
-            'type_cours'       => in_array($_POST['type_cours'] ?? '', ['jour','soir']) ? $_POST['type_cours'] : 'jour',
-            'email'            => sanitize($_POST['email']            ?? ''),
+            'type_cours'       => in_array($_POST['type_cours']   ?? '', ['jour','soir']) ? $_POST['type_cours']   : 'jour',
+            'type_bourse'      => in_array($_POST['type_bourse']  ?? '', ['NB','BE'])   ? $_POST['type_bourse']  : 'NB',
+            'email'            => sanitize($_POST['email']            ?? '') ?: null,
             'classe_id'        => (int)($_POST['classe_id']    ?? 0) ?: null,
             'formation_id'     => (int)($_POST['formation_id'] ?? 0) ?: null,
             'annee_scolaire'   => ANNEE_SCOLAIRE_ACTIVE,
@@ -43,9 +51,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $stmt = $db->prepare("
                     INSERT INTO students
                         (matricule, nom, prenom, sexe, date_naissance, lieu_naissance,
-                         telephone, cni, niveau_etude, telephone_tuteur, type_cours, email,
+                         telephone, cni, niveau_etude, telephone_tuteur, type_cours, type_bourse, email,
                          classe_id, formation_id, annee_scolaire)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ");
                 $stmt->execute(array_values($data));
                 logActivity('ADD_STUDENT', 'students', $db->lastInsertId(), 'Ajout: ' . $data['nom']);
@@ -55,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $stmt = $db->prepare("
                     UPDATE students SET
                         matricule=?, nom=?, prenom=?, sexe=?, date_naissance=?, lieu_naissance=?,
-                        telephone=?, cni=?, niveau_etude=?, telephone_tuteur=?, type_cours=?, email=?,
+                        telephone=?, cni=?, niveau_etude=?, telephone_tuteur=?, type_cours=?, type_bourse=?, email=?,
                         classe_id=?, formation_id=?
                     WHERE id=?
                 ");
@@ -132,7 +140,7 @@ try {
     $stmt = $db->prepare("
         SELECT s.id, s.matricule, s.nom, s.prenom, s.sexe,
                s.telephone, s.cni, s.niveau_etude, s.email, s.date_naissance,
-               s.lieu_naissance, s.telephone_tuteur, s.type_cours,
+               s.lieu_naissance, s.telephone_tuteur, s.type_cours, s.type_bourse,
                s.classe_id, s.formation_id,
                c.nom AS classe_nom, c.niveau AS classe_niveau,
                f.id AS filiere_id, f.nom AS filiere_nom, f.niveau AS filiere_niveau,
@@ -263,7 +271,7 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                     <td><code class="text-primary fw-semibold"><?= htmlspecialchars($s['matricule']) ?></code></td>
                     <td>
                         <div class="fw-semibold"><?= htmlspecialchars($s['prenom'] . ' ' . $s['nom']) ?></div>
-                        <small class="text-muted"><?= $s['sexe'] === 'F' ? '♀ Féminin' : '♂ Masculin' ?><?= $s['niveau_etude'] ? ' · ' . htmlspecialchars($s['niveau_etude']) : '' ?></small>
+                        <small class="text-muted"><?= $s['sexe'] === 'F' ? '♀ F' : '♂ M' ?><?= $s['niveau_etude'] ? ' · ' . htmlspecialchars($s['niveau_etude']) : '' ?></small>
                     </td>
                     <td><?= htmlspecialchars($s['telephone'] ?? '-') ?></td>
                     <td>
@@ -354,14 +362,15 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                     <h6 class="fw-semibold text-primary mb-3"><i class="bi bi-person-badge me-2"></i>Identité</h6>
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Matricule *</label>
+                            <label class="form-label small fw-semibold">Matricule</label>
                             <div class="input-group">
-                                <input type="text" name="matricule" id="f_matricule" class="form-control" required
-                                       placeholder="ISDB-<?= $y ?>-0001" style="font-family:monospace;font-weight:600">
-                                <button type="button" class="btn btn-outline-secondary" onclick="regenererMatricule()" title="Regénérer">
+                                <input type="text" name="matricule" id="f_matricule" class="form-control" readonly
+                                       style="font-family:monospace;font-weight:600;background:#f8fafc;color:#2563eb">
+                                <button type="button" class="btn btn-outline-secondary" onclick="regenererMatricule()" title="Générer un nouveau matricule">
                                     <i class="bi bi-arrow-clockwise"></i>
                                 </button>
                             </div>
+                            <div class="form-text text-muted" style="font-size:.72rem">Généré automatiquement</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Nom *</label>
@@ -374,8 +383,8 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                         <div class="col-md-3">
                             <label class="form-label small fw-semibold">Sexe *</label>
                             <select name="sexe" id="f_sexe" class="form-select">
-                                <option value="M">♂ Masculin</option>
-                                <option value="F">♀ Féminin</option>
+                                <option value="M">M</option>
+                                <option value="F">F</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -385,14 +394,6 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Lieu de naissance</label>
                             <input type="text" name="lieu_naissance" id="f_lieu" class="form-control" placeholder="Ville, Pays">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Numéro CNI</label>
-                            <input type="text" name="cni" id="f_cni" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Email</label>
-                            <input type="email" name="email" id="f_email" class="form-control">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Niveau d'étude</label>
@@ -428,27 +429,50 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                     <div class="row g-3">
                         <div class="col-md-5">
                             <label class="form-label small fw-semibold">Filière / Formation</label>
-                            <select id="f_filiere_display" class="form-select" onchange="onFiliereChange(this)">
+                            <select id="f_filiere_nom" class="form-select" onchange="onFiliereNomChange(this)">
                                 <option value="">— Choisir —</option>
-                                <?php if (!empty($filieres)): ?>
+                                <?php if (!empty($filieres)):
+                                    $uniqueNoms = array_values(array_unique(array_column($filieres, 'nom')));
+                                ?>
                                 <optgroup label="Filières Académiques">
-                                    <?php foreach ($filieres as $f): ?>
-                                    <option value="fil_<?= $f['id'] ?>">
-                                        <?= htmlspecialchars($f['nom']) ?> (<?= htmlspecialchars($f['niveau']) ?>)
+                                    <?php foreach ($uniqueNoms as $nom): ?>
+                                    <option value="nom_<?= htmlspecialchars($nom, ENT_QUOTES) ?>">
+                                        <?= htmlspecialchars($nom) ?>
                                     </option>
                                     <?php endforeach; ?>
                                 </optgroup>
                                 <?php endif; ?>
                                 <?php if (!empty($formations)): ?>
-                                <optgroup label="⚡ Formations Accélérées (7 mois)">
+                                <optgroup label="⚡ Formations Accélérées">
                                     <?php foreach ($formations as $fa): ?>
                                     <option value="fa_<?= $fa['id'] ?>">
-                                        <?= htmlspecialchars($fa['code'] . ' — ' . $fa['intitule']) ?>
+                                        <?= htmlspecialchars($fa['intitule']) ?>
                                     </option>
                                     <?php endforeach; ?>
                                 </optgroup>
                                 <?php endif; ?>
+                                <optgroup label="─────────────────">
+                                    <option value="autre">Autre (saisie manuelle)</option>
+                                </optgroup>
                             </select>
+
+                            <!-- Niveau académique (filière avec plusieurs niveaux) -->
+                            <div id="bloc_niveau_fil" class="d-none mt-2">
+                                <label class="form-label small fw-semibold">Niveau</label>
+                                <select id="f_niveau_fil" class="form-select" onchange="onNiveauFilChange(this)">
+                                </select>
+                            </div>
+
+                            <!-- Niveau personnalisé (option "Autre") -->
+                            <div id="bloc_niveau_autre" class="d-none mt-2">
+                                <label class="form-label small fw-semibold">
+                                    Préciser le niveau / la classe <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" name="niveau_etude_autre" id="f_niveau_autre"
+                                       class="form-control" placeholder="Ex : L2 Informatique, BTS Comptabilité...">
+                            </div>
+
+                            <input type="hidden" name="f_filiere_nom_raw" id="f_filiere_nom_raw" value="">
                             <input type="hidden" name="filiere_id"   id="f_filiere_id" value="">
                             <input type="hidden" name="formation_id" id="f_formation_id" value="">
                         </div>
@@ -476,6 +500,13 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                                 </div>
                             </div>
                         </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Type de bourse</label>
+                            <select name="type_bourse" id="f_type_bourse" class="form-select">
+                                <option value="NB">NB</option>
+                                <option value="BE">BE</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -499,10 +530,12 @@ require_once __DIR__ . '/../../views/layouts/main.php';
 $_classesJson    = json_encode(array_map(fn($c) => ['id' => $c['id'], 'nom' => $c['nom'], 'filiere_id' => $c['filiere_id']], $classes));
 $_nextMatJson    = json_encode($nextMatricule);
 $_niveauxStd     = json_encode(['BAC', 'Terminal', 'BFEM']);
+$_filieresJson   = json_encode(array_map(fn($f) => ['id' => (int)$f['id'], 'nom' => $f['nom'], 'niveau' => $f['niveau']], $filieres), JSON_UNESCAPED_UNICODE);
 
 $extraJS = <<<JS
 <script>
 const allClasses    = {$_classesJson};
+const allFilieres   = {$_filieresJson};
 const nextMatricule = {$_nextMatJson};
 const niveauxStd    = {$_niveauxStd};
 
@@ -521,20 +554,75 @@ function toggleAutreNiveau(val) {
     if (!isAutre) input.value = '';
 }
 
-function onFiliereChange(sel) {
-    const val = sel.value;
-    const blocClasse = document.getElementById('bloc_classe_col');
+function onFiliereNomChange(sel) {
+    const val         = sel.value;
+    const blocClasse  = document.getElementById('bloc_classe_col');
+    const blocNiveau  = document.getElementById('bloc_niveau_fil');
+    const blocAutre   = document.getElementById('bloc_niveau_autre');
+    const inpAutre    = document.getElementById('f_niveau_autre');
+
+    document.getElementById('f_filiere_id').value    = '';
+    document.getElementById('f_formation_id').value  = '';
+    document.getElementById('f_filiere_nom_raw').value = val;
+    document.getElementById('f_classe').value        = '';
+
+    // Cacher tous les blocs secondaires par défaut
+    blocNiveau.classList.add('d-none');
+    blocAutre.classList.add('d-none');
+    inpAutre.required = false;
+
+    if (!val) {
+        blocClasse.style.display = '';
+        filterClasses('');
+        return;
+    }
+
+    if (val === 'autre') {
+        // Saisie manuelle → cacher classe, montrer champ texte niveau
+        blocClasse.style.display = 'none';
+        blocAutre.classList.remove('d-none');
+        inpAutre.required = true;
+        inpAutre.focus();
+        return;
+    }
+
     if (val.startsWith('fa_')) {
-        document.getElementById('f_filiere_id').value   = '';
         document.getElementById('f_formation_id').value = val.substring(3);
         blocClasse.style.display = 'none';
-        document.getElementById('f_classe').value = '';
+        return;
+    }
+
+    // Filière académique — val = "nom_<Nom>"
+    const nom      = val.substring(4);
+    const matching = allFilieres.filter(f => f.nom === nom);
+    if (matching.length === 1) {
+        document.getElementById('f_filiere_id').value = matching[0].id;
+        blocClasse.style.display = '';
+        filterClasses(matching[0].id);
     } else {
-        const filId = val.startsWith('fil_') ? val.substring(4) : '';
-        document.getElementById('f_filiere_id').value   = filId;
-        document.getElementById('f_formation_id').value = '';
+        // Plusieurs niveaux → sélecteur de niveau
+        const niveauSel = document.getElementById('f_niveau_fil');
+        niveauSel.innerHTML = '<option value="">— Choisir le niveau —</option>';
+        matching.forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.id;
+            opt.textContent = f.niveau;
+            niveauSel.appendChild(opt);
+        });
+        blocNiveau.classList.remove('d-none');
+        blocClasse.style.display = 'none';
+    }
+}
+
+function onNiveauFilChange(sel) {
+    const filId     = sel.value;
+    const blocClasse = document.getElementById('bloc_classe_col');
+    document.getElementById('f_filiere_id').value = filId;
+    if (filId) {
         blocClasse.style.display = '';
         filterClasses(filId);
+    } else {
+        blocClasse.style.display = 'none';
     }
 }
 
@@ -564,8 +652,6 @@ function editStudent(s) {
     document.getElementById('f_sexe').value       = s.sexe             || 'M';
     document.getElementById('f_dob').value        = s.date_naissance   || '';
     document.getElementById('f_lieu').value       = s.lieu_naissance   || '';
-    document.getElementById('f_cni').value        = s.cni              || '';
-    document.getElementById('f_email').value      = s.email            || '';
     document.getElementById('f_tel').value        = s.telephone        || '';
     document.getElementById('f_tel_tuteur').value = s.telephone_tuteur || '';
 
@@ -583,23 +669,52 @@ function editStudent(s) {
 
     // Filière / Formation
     const blocClasse = document.getElementById('bloc_classe_col');
+    const blocNiveau = document.getElementById('bloc_niveau_fil');
     if (s.formation_id) {
-        document.getElementById('f_filiere_display').value = 'fa_' + s.formation_id;
+        document.getElementById('f_filiere_nom').value    = 'fa_' + s.formation_id;
         document.getElementById('f_formation_id').value   = s.formation_id;
         document.getElementById('f_filiere_id').value     = '';
+        blocNiveau.classList.add('d-none');
         blocClasse.style.display = 'none';
-    } else {
-        document.getElementById('f_filiere_display').value = s.filiere_id ? 'fil_' + s.filiere_id : '';
-        document.getElementById('f_filiere_id').value      = s.filiere_id || '';
-        document.getElementById('f_formation_id').value    = '';
+    } else if (s.filiere_id) {
+        const fil = allFilieres.find(f => f.id == s.filiere_id);
+        if (fil) {
+            document.getElementById('f_filiere_nom').value = 'nom_' + fil.nom;
+            const matching = allFilieres.filter(f => f.nom === fil.nom);
+            if (matching.length > 1) {
+                // Pré-remplir le sélecteur de niveau
+                const niveauSel = document.getElementById('f_niveau_fil');
+                niveauSel.innerHTML = '<option value="">— Choisir le niveau —</option>';
+                matching.forEach(f => {
+                    const opt = document.createElement('option');
+                    opt.value = f.id;
+                    opt.textContent = f.niveau;
+                    if (f.id == s.filiere_id) opt.selected = true;
+                    niveauSel.appendChild(opt);
+                });
+                blocNiveau.classList.remove('d-none');
+            } else {
+                blocNiveau.classList.add('d-none');
+            }
+        }
+        document.getElementById('f_filiere_id').value   = s.filiere_id;
+        document.getElementById('f_formation_id').value = '';
         blocClasse.style.display = '';
-        filterClasses(s.filiere_id || '');
+        filterClasses(s.filiere_id);
         setTimeout(() => { document.getElementById('f_classe').value = s.classe_id || ''; }, 50);
+    } else {
+        document.getElementById('f_filiere_nom').value   = '';
+        document.getElementById('f_filiere_id').value    = '';
+        document.getElementById('f_formation_id').value  = '';
+        blocNiveau.classList.add('d-none');
+        blocClasse.style.display = '';
+        filterClasses('');
     }
 
     const tc = s.type_cours || 'jour';
     document.getElementById('tc_jour').checked = (tc === 'jour');
     document.getElementById('tc_soir').checked = (tc === 'soir');
+    document.getElementById('f_type_bourse').value = s.type_bourse || 'NB';
 
     // getOrCreateInstance évite de créer plusieurs instances sur le même élément
     bootstrap.Modal.getOrCreateInstance(document.getElementById('modalStudent')).show();
@@ -614,9 +729,13 @@ document.getElementById('modalStudent').addEventListener('show.bs.modal', functi
         document.getElementById('formAction').value = 'add';
         document.getElementById('studentForm').reset();
         toggleAutreNiveau('');
-        document.getElementById('f_filiere_display').value = '';
-        document.getElementById('f_filiere_id').value      = '';
-        document.getElementById('f_formation_id').value    = '';
+        document.getElementById('f_filiere_nom').value      = '';
+        document.getElementById('f_filiere_id').value       = '';
+        document.getElementById('f_formation_id').value     = '';
+        document.getElementById('f_filiere_nom_raw').value  = '';
+        document.getElementById('bloc_niveau_fil').classList.add('d-none');
+        document.getElementById('bloc_niveau_autre').classList.add('d-none');
+        document.getElementById('f_niveau_autre').required  = false;
         document.getElementById('bloc_classe_col').style.display = '';
         filterClasses('');
         document.getElementById('f_matricule').value = nextMatricule;
@@ -658,6 +777,13 @@ function deleteStudent(id, nom) {
         document.getElementById('deleteId').value = id;
         document.getElementById('deleteForm').submit();
     }
+}
+
+// Ouvrir le modal "Ajouter" automatiquement si ?add=1 dans l'URL
+if (new URLSearchParams(window.location.search).get('add') === '1') {
+    document.addEventListener('DOMContentLoaded', function() {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalStudent')).show();
+    });
 }
 </script>
 JS;

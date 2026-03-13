@@ -19,7 +19,7 @@ try { $db->exec("ALTER TABLE students ADD COLUMN nationalite VARCHAR(80) NULL AF
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $action = $_POST['action'];
 
-    if ($action === 'add' || $action === 'edit') {
+    if ($action === 'edit') {
         $niveauEtude = sanitize($_POST['niveau_etude'] ?? '');
         if ($niveauEtude === 'Autre') {
             $niveauEtude = sanitize($_POST['niveau_etude_autre'] ?? '') ?: 'Autre';
@@ -42,21 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
 
         try {
-            if ($action === 'add') {
-                $y   = date('Y');
-                $seq = $db->query("SELECT MAX(CAST(SUBSTRING_INDEX(matricule,'-',-1) AS UNSIGNED)) FROM students WHERE matricule LIKE 'ISDB-{$y}-%'")->fetchColumn();
-                $mat = 'ISDB-' . $y . '-' . str_pad((int)$seq + 1, 4, '0', STR_PAD_LEFT);
-                $db->prepare("INSERT INTO students (matricule,nom,prenom,date_naissance,lieu_naissance,nationalite,niveau_etude,telephone,telephone_tuteur,classe_id,formation_id,duree_formation,type_cours,annee_scolaire,is_active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)")
-                   ->execute([$mat,$nom,$prenom,$dob,$lieu,$nationalite,$niveauEtude,$tel,$telTut,$classeId,$formationId,$dureeFormation,$typeCours,ANNEE_SCOLAIRE_ACTIVE]);
-                logActivity('ADD_STUDENT','students',$db->lastInsertId(),"Ajout: $prenom $nom");
-                setFlash('success', "$prenom $nom inscrit. Matricule : <strong>$mat</strong>");
-            } else {
-                $id = (int)$_POST['id'];
-                $db->prepare("UPDATE students SET nom=?,prenom=?,date_naissance=?,lieu_naissance=?,nationalite=?,niveau_etude=?,telephone=?,telephone_tuteur=?,classe_id=?,formation_id=?,duree_formation=?,type_cours=? WHERE id=?")
-                   ->execute([$nom,$prenom,$dob,$lieu,$nationalite,$niveauEtude,$tel,$telTut,$classeId,$formationId,$dureeFormation,$typeCours,$id]);
-                logActivity('EDIT_STUDENT','students',$id,"Modif: $prenom $nom");
-                setFlash('success', 'Étudiant modifié avec succès.');
-            }
+            $id = (int)$_POST['id'];
+            $db->prepare("UPDATE students SET nom=?,prenom=?,date_naissance=?,lieu_naissance=?,nationalite=?,niveau_etude=?,telephone=?,telephone_tuteur=?,classe_id=?,formation_id=?,duree_formation=?,type_cours=? WHERE id=?")
+               ->execute([$nom,$prenom,$dob,$lieu,$nationalite,$niveauEtude,$tel,$telTut,$classeId,$formationId,$dureeFormation,$typeCours,$id]);
+            logActivity('EDIT_STUDENT','students',$id,"Modif: $prenom $nom");
+            setFlash('success', 'Étudiant modifié avec succès.');
         } catch(PDOException $e) {
             setFlash('danger', 'Erreur : ' . $e->getMessage());
         }
@@ -127,6 +117,7 @@ try {
 $filByType = [];
 foreach ($filieres as $f) $filByType[$f['niveau']][] = $f;
 
+
 $pageTitle = 'Gestion des Étudiants';
 $pageKey   = 'students';
 require_once __DIR__ . '/../../views/layouts/main.php';
@@ -152,21 +143,21 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                     </div>
                 </div>
             </div>
-            <div class="col-auto">
+            <div class="col-auto d-flex flex-column gap-2 align-items-end">
                 <div class="text-center" style="background:rgba(255,255,255,.12);border-radius:12px;padding:10px 24px">
                     <div class="text-white fw-bold" style="font-size:1.6rem"><?= count($students) ?></div>
                     <div style="color:rgba(255,255,255,.7);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em">Inscrits</div>
                 </div>
-            </div>
-            <div class="col-auto">
-                <button class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm"
-                        data-bs-toggle="modal" data-bs-target="#modalStudent">
-                    <i class="bi bi-person-plus-fill me-2" style="color:#2563eb"></i>Inscrire un Étudiant
-                </button>
+                <a href="<?= BASE_URL ?>views/admin/import_students.php"
+                   class="btn btn-light btn-sm fw-semibold rounded-pill px-3 shadow-sm">
+                    <i class="bi bi-file-earmark-spreadsheet-fill me-1 text-success"></i>Import Excel
+                </a>
             </div>
         </div>
     </div>
 </div>
+
+<!-- ══ Tous les étudiants ════════════════════════════════════ -->
 
 <?php if ($editData): ?>
 <!-- ══ FORMULAIRE MODIFICATION INLINE ══ -->
@@ -287,7 +278,7 @@ require_once __DIR__ . '/../../views/layouts/main.php';
                             <?php foreach ($formationsAcc as $fa): ?>
                             <option value="fa:<?= $fa['id'] ?>"
                                     <?= ($editData['formation_id'] ?? '') == $fa['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($fa['code'] . ' — ' . $fa['intitule']) ?>
+                                <?= htmlspecialchars($fa['intitule']) ?>
                             </option>
                             <?php endforeach; ?>
                         </optgroup>
@@ -567,169 +558,7 @@ require_once __DIR__ . '/../../views/layouts/main.php';
     <input type="hidden" name="id" id="deleteId">
 </form>
 
-<!-- ══ MODAL INSCRIPTION / MODIFICATION ══ -->
-<div class="modal fade" id="modalStudent" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content" style="border:none;border-radius:20px;overflow:hidden">
-            <!-- Header -->
-            <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:20px 28px">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-person-plus-fill text-white" style="font-size:1.2rem"></i>
-                        <h5 id="modalTitle" class="text-white mb-0 fw-bold">Inscrire un Étudiant</h5>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-            </div>
-            <!-- Body -->
-            <div class="modal-body p-4" style="max-height:70vh;overflow-y:auto">
-                <form id="studentForm" method="POST" novalidate>
-                    <input type="hidden" name="action" id="formAction" value="add">
-                    <input type="hidden" name="id"     id="studentId">
-
-                    <!-- Matricule -->
-                    <div class="mb-4 p-3 rounded-3 d-flex align-items-center gap-3" style="background:#eff6ff;border-left:4px solid #2563eb">
-                        <i class="bi bi-tag-fill" style="color:#2563eb;font-size:1.1rem"></i>
-                        <div>
-                            <small class="text-muted d-block" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.05em">Matricule</small>
-                            <span class="fw-bold" style="color:#1e3a5f;font-size:.95rem">
-                                Attribué automatiquement
-                                <span class="badge ms-1" style="background:#dbeafe;color:#2563eb;font-size:.72rem;font-weight:500">ISDB-<?= date('Y') ?>-XXXX</span>
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- IDENTITÉ -->
-                    <h6 class="fw-semibold mb-3" style="color:#2563eb">
-                        <i class="bi bi-person me-2"></i>Identité
-                    </h6>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Prénom <span class="text-danger">*</span></label>
-                            <input type="text" name="prenom" id="f_prenom" class="form-control" required placeholder="Prénom">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Nom <span class="text-danger">*</span></label>
-                            <input type="text" name="nom" id="f_nom" class="form-control" required placeholder="Nom de famille">
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label small fw-semibold">Date de naissance</label>
-                            <input type="date" name="date_naissance" id="f_dob" class="form-control">
-                        </div>
-                        <div class="col-md-7">
-                            <label class="form-label small fw-semibold">Lieu de naissance</label>
-                            <input type="text" name="lieu_naissance" id="f_lieu" class="form-control" placeholder="Ville, Pays">
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label small fw-semibold">Nationalité</label>
-                            <input type="text" name="nationalite" id="f_nationalite" class="form-control" placeholder="Ex : Sénégalaise" list="nationaliteList" autocomplete="off">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Niveau d'étude</label>
-                            <select name="niveau_etude" id="f_niveau_etude" class="form-select" onchange="toggleAutre(this.value)">
-                                <option value="">— Choisir —</option>
-                                <option value="BAC">BAC</option>
-                                <option value="Terminal">Terminal</option>
-                                <option value="BFEM">BFEM</option>
-                                <option value="Autre">Autre (à préciser)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6" id="blocAutre" style="display:none">
-                            <label class="form-label small fw-semibold">Préciser le niveau <span class="text-danger">*</span></label>
-                            <input type="text" name="niveau_etude_autre" id="f_niveau_autre" class="form-control" placeholder="Ex: DUT, BTS, Licence 1…">
-                        </div>
-                    </div>
-
-                    <!-- CONTACTS -->
-                    <h6 class="fw-semibold mb-3" style="color:#16a34a">
-                        <i class="bi bi-telephone me-2"></i>Contacts
-                    </h6>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Téléphone personnel</label>
-                            <div class="input-group">
-                                <span class="input-group-text" style="background:#f0fdf4;border-color:#bbf7d0"><i class="bi bi-phone" style="color:#16a34a"></i></span>
-                                <input type="tel" name="telephone" id="f_tel" class="form-control" placeholder="+221 7X XXX XX XX">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Téléphone parent / tuteur</label>
-                            <div class="input-group">
-                                <span class="input-group-text" style="background:#f0fdf4;border-color:#bbf7d0"><i class="bi bi-people" style="color:#16a34a"></i></span>
-                                <input type="tel" name="telephone_tuteur" id="f_tel_tut" class="form-control" placeholder="+221 7X XXX XX XX">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- SCOLARITÉ -->
-                    <h6 class="fw-semibold mb-3" style="color:#7c3aed">
-                        <i class="bi bi-mortarboard me-2"></i>Scolarité
-                    </h6>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Filière souhaitée</label>
-                            <select id="f_filiere" class="form-select" onchange="filtrerClasses(this.value)">
-                                <option value="">— Choisir une filière —</option>
-                                <?php foreach ($filByType as $type => $list): ?>
-                                <optgroup label="── <?= $type ?> ──">
-                                    <?php foreach ($list as $f): ?>
-                                    <option value="<?= $f['id'] ?>"><?= htmlspecialchars($f['nom']) ?></option>
-                                    <?php endforeach; ?>
-                                </optgroup>
-                                <?php endforeach; ?>
-                                <?php if (!empty($formationsAcc)): ?>
-                                <optgroup label="── Formations Accélérées ──">
-                                    <?php foreach ($formationsAcc as $fa): ?>
-                                    <option value="fa:<?= $fa['id'] ?>"><?= htmlspecialchars($fa['code'] . ' — ' . $fa['intitule']) ?></option>
-                                    <?php endforeach; ?>
-                                </optgroup>
-                                <?php endif; ?>
-                            </select>
-                            <input type="hidden" name="formation_id" id="f_formation_id" value="">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Classe</label>
-                            <select name="classe_id" id="f_classe" class="form-select">
-                                <option value="">— Choisir d'abord une filière —</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6" id="f_blocDuree" style="display:none">
-                            <label class="form-label small fw-semibold">Durée de la formation</label>
-                            <select name="duree_formation" id="f_duree" class="form-select">
-                                <option value="">— Choisir une durée —</option>
-                                <option value="3 mois">3 mois</option>
-                                <option value="6 mois">6 mois</option>
-                                <option value="7 mois">7 mois</option>
-                                <option value="10 mois">10 mois</option>
-                            </select>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Type de cours</label>
-                            <div class="d-flex gap-2">
-                                <input type="radio" class="btn-check" name="type_cours" id="f_jour" value="jour" autocomplete="off">
-                                <label class="btn btn-outline-warning fw-semibold rounded-pill px-4" for="f_jour">
-                                    <i class="bi bi-sun-fill me-2"></i>Jour
-                                </label>
-                                <input type="radio" class="btn-check" name="type_cours" id="f_soir" value="soir" autocomplete="off">
-                                <label class="btn btn-outline-primary fw-semibold rounded-pill px-4" for="f_soir">
-                                    <i class="bi bi-moon-stars-fill me-2"></i>Soir
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="d-flex gap-2 justify-content-end mt-4 pt-3 border-top">
-                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                        <button type="submit" class="btn text-white fw-semibold rounded-pill px-5"
-                                style="background:linear-gradient(135deg,#1e3a5f,#2563eb)">
-                            <i class="bi bi-check-circle-fill me-2"></i>Enregistrer
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- ══ MODAL INSCRIPTION SUPPRIMÉE — inscription via Comptabilité ══ -->
 
 <!-- ══ MODAL VOIR ══ -->
 <div class="modal fade" id="modalVoir" tabindex="-1">
@@ -839,69 +668,7 @@ $extraJS = <<<JS
 const allClasses = {$_classesJson};
 const niveauxStd = {$_niveauxStd};
 
-// ── Afficher / masquer le champ "Autre" ───────────────────────────────────────
-function toggleAutre(val) {
-    const bloc  = document.getElementById('blocAutre');
-    const input = document.getElementById('f_niveau_autre');
-    const isA   = val === 'Autre';
-    bloc.style.display = isA ? '' : 'none';
-    input.required     = isA;
-    if (!isA) input.value = '';
-}
 
-// ── Filtrer les classes selon la filière choisie ──────────────────────────────
-function filtrerClasses(filiereId) {
-    const sel    = document.getElementById('f_classe');
-    const hidden = document.getElementById('f_formation_id');
-    const cur    = sel.value;
-    sel.innerHTML = '';
-    hidden.value  = '';
-
-    if (!filiereId) {
-        sel.innerHTML = '<option value="">— Choisir d\'abord une filière —</option>';
-        return;
-    }
-    // Formation Accélérée — la FA elle-même est la classe
-    if (String(filiereId).startsWith('fa:')) {
-        const faId = filiereId.split(':')[1];
-        hidden.value = faId;
-        const opt = document.querySelector('#f_filiere option[value="fa:' + faId + '"]');
-        const nom = opt ? opt.textContent.trim() : 'Formation Accélérée';
-        sel.innerHTML = '<option value="" selected>' + nom + '</option>';
-        document.getElementById('f_blocDuree').style.display = '';
-        return;
-    }
-    document.getElementById('f_blocDuree').style.display = 'none';
-    document.getElementById('f_duree').value = '';
-    const filtered = allClasses.filter(c => c.filiere_id == filiereId);
-    if (!filtered.length) {
-        sel.innerHTML = '<option value="">Aucune classe disponible</option>';
-        return;
-    }
-    filtered.forEach(c => {
-        const o = document.createElement('option');
-        o.value       = c.id;
-        o.textContent = c.nom;
-        if (c.id == cur) o.selected = true;
-        sel.appendChild(o);
-    });
-}
-
-// ── Reset de la modale à l'ouverture ("Inscrire") ────────────────────────────
-document.getElementById('modalStudent').addEventListener('show.bs.modal', function(e) {
-    if (!e.relatedTarget) return;
-    document.getElementById('modalTitle').textContent = 'Inscrire un Étudiant';
-    document.getElementById('formAction').value       = 'add';
-    document.getElementById('studentId').value        = '';
-    document.getElementById('studentForm').reset();
-    toggleAutre('');
-    document.getElementById('f_filiere').value = '';
-    filtrerClasses('');
-    document.getElementById('f_blocDuree').style.display = 'none';
-    document.getElementById('f_duree').value = '';
-    document.getElementById('f_jour').checked = false;
-    document.getElementById('f_soir').checked = false;
-});
 
 // ── Formulaire inline : toggle "Autre" ────────────────────────────────────────
 function toggleAutreEdit(val) {

@@ -19,3 +19,6 @@ desktop.ini
 # Fichiers de config locaux (si tu en crées un jour)
 config/local.php
 .env
+
+# Claude Code internal files
+.claude/

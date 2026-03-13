@@ -37,6 +37,7 @@ if ($role === 'admin') {
         ['icon' => 'people-fill', 'label' => 'Utilisateurs', 'url' => BASE_URL . 'views/admin/users.php', 'key' => 'users'],
         ['icon' => 'person-fill', 'label' => 'Professeurs', 'url' => BASE_URL . 'views/admin/teachers.php', 'key' => 'teachers'],
         ['icon' => 'person-badge-fill', 'label' => 'Étudiants', 'url' => BASE_URL . 'views/admin/students.php', 'key' => 'students'],
+        ['icon' => 'file-earmark-spreadsheet-fill', 'label' => 'Import Excel', 'url' => BASE_URL . 'views/admin/import_students.php', 'key' => 'import_students'],
         ['icon' => 'building-fill', 'label' => 'Départements & Filières', 'url' => BASE_URL . 'views/admin/departments.php', 'key' => 'departments'],
         ['icon' => 'journal-bookmark-fill', 'label' => 'Matières & UE', 'url' => BASE_URL . 'views/admin/subjects.php', 'key' => 'subjects'],
         ['icon' => 'mortarboard-fill', 'label' => 'Classes', 'url' => BASE_URL . 'views/admin/classes.php', 'key' => 'classes'],
@@ -49,8 +50,9 @@ if ($role === 'admin') {
 } elseif ($role === 'pedagogie') {
     $menus = [
         ['icon' => 'house-door-fill', 'label' => 'Accueil', 'url' => BASE_URL . 'views/pedagogie/dashboard.php', 'key' => 'dashboard'],
-        ['icon' => 'person-fill', 'label' => 'Professeurs', 'url' => BASE_URL . 'views/pedagogie/teachers.php', 'key' => 'teachers'],
+        ['icon' => 'person-fill',           'label' => 'Professeurs',        'url' => BASE_URL . 'views/pedagogie/teachers.php',       'key' => 'teachers'],
         ['icon' => 'person-badge-fill', 'label' => 'Étudiants', 'url' => BASE_URL . 'views/pedagogie/students.php', 'key' => 'students'],
+        ['icon' => 'file-earmark-spreadsheet-fill', 'label' => 'Import Excel', 'url' => BASE_URL . 'views/admin/import_students.php', 'key' => 'import_students'],
         ['icon' => 'building-fill', 'label' => 'Départements & Filières', 'url' => BASE_URL . 'views/pedagogie/departments.php', 'key' => 'departments'],
         ['icon' => 'journal-bookmark-fill', 'label' => 'Matières & UE', 'url' => BASE_URL . 'views/pedagogie/subjects.php', 'key' => 'subjects'],
         ['icon' => 'mortarboard-fill', 'label' => 'Classes', 'url' => BASE_URL . 'views/pedagogie/classes.php', 'key' => 'classes'],
@@ -58,16 +60,6 @@ if ($role === 'admin') {
         ['icon' => 'calendar3-fill', 'label' => 'Emploi du temps', 'url' => BASE_URL . 'views/pedagogie/schedule.php', 'key' => 'schedule'],
         ['icon' => 'lightning-charge-fill', 'label' => 'Formations Accélérées', 'url' => BASE_URL . 'views/pedagogie/formations.php', 'key' => 'formations'],
         ['icon' => 'file-earmark-text-fill', 'label' => 'Bulletins', 'url' => BASE_URL . 'views/pedagogie/bulletins.php', 'key' => 'bulletins'],
-    ];
-} elseif ($role === 'comptabilite') {
-    $menus = [
-        ['icon' => 'house-door-fill', 'label' => 'Accueil', 'url' => BASE_URL . 'views/comptabilite/dashboard.php', 'key' => 'dashboard'],
-        ['icon' => 'person-badge-fill', 'label' => 'Étudiants', 'url' => BASE_URL . 'views/comptabilite/students.php', 'key' => 'students'],
-        ['icon' => 'file-earmark-text-fill', 'label' => 'Inscriptions', 'url' => BASE_URL . 'views/comptabilite/enrollments.php', 'key' => 'enrollments'],
-        ['icon' => 'cash-stack', 'label' => 'Paiements', 'url' => BASE_URL . 'views/comptabilite/payments.php', 'key' => 'payments'],
-        ['icon' => 'receipt', 'label' => 'Reçus', 'url' => BASE_URL . 'views/comptabilite/receipts.php', 'key' => 'receipts'],
-        ['icon' => 'graph-up-arrow', 'label' => 'Rapports Financiers', 'url' => BASE_URL . 'views/comptabilite/reports.php', 'key' => 'reports'],
-        ['icon' => 'person-x-fill', 'label' => 'Impayés', 'url' => BASE_URL . 'views/comptabilite/unpaid.php', 'key' => 'unpaid'],
     ];
 }
 
@@ -77,14 +69,12 @@ $currentKey = $pageKey ?? 'dashboard';
 $roleColors = [
     'admin'        => ['primary' => '#1e293b', 'accent' => '#2563eb'],
     'pedagogie'    => ['primary' => '#1e293b', 'accent' => '#059669'],
-    'comptabilite' => ['primary' => '#1e293b', 'accent' => '#d97706'],
 ];
 $colors = $roleColors[$role] ?? $roleColors['admin'];
 
 $roleLabels = [
     'admin'        => 'Administrateur',
     'pedagogie'    => 'Pédagogie',
-    'comptabilite' => 'Comptabilité',
 ];
 ?>
 <!DOCTYPE html>
@@ -93,6 +83,9 @@ $roleLabels = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? 'Dashboard' ?> — <?= APP_NAME ?></title>
+    <link rel="icon" type="image/png" href="/school_app/IMG/Logo cercle.png">
+    <link rel="manifest" href="/school_app/manifest.json">
+    <meta name="theme-color" content="#1e3a5f">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">

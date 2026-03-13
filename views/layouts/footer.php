@@ -14,8 +14,8 @@ function toggleSidebar() {
     overlay.style.display = sidebar.classList.contains('show') ? 'block' : 'none';
 }
 
-// Auto-hide flash messages
-document.querySelectorAll('.alert').forEach(el => {
+// Auto-hide flash messages (uniquement les alertes de session, pas les alertes UI permanentes)
+document.querySelectorAll('.alert[data-autohide]').forEach(el => {
     setTimeout(() => {
         const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
         if (bsAlert) bsAlert.close();
@@ -23,5 +23,10 @@ document.querySelectorAll('.alert').forEach(el => {
 });
 </script>
 <?php if (isset($extraJS)) echo $extraJS; ?>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/school_app/sw.js');
+}
+</script>
 </body>
 </html>

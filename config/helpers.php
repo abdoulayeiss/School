@@ -7,6 +7,11 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Forcer UTF-8 sur toutes les réponses HTTP (sauf si déjà envoyé via header() pour JSON/CSV)
+if (!headers_sent()) {
+    header('Content-Type: text/html; charset=UTF-8');
+}
+
 /* ======= AUTH HELPERS ======= */
 
 function isLoggedIn(): bool {
@@ -69,7 +74,7 @@ function renderFlash(): string {
     $flash = getFlash();
     if (!$flash) return '';
     $icon = $flash['type'] === 'success' ? 'check-circle' : ($flash['type'] === 'danger' ? 'x-circle' : 'info-circle');
-    return "<div class='alert alert-{$flash['type']} alert-dismissible fade show' role='alert'>
+    return "<div class='alert alert-{$flash['type']} alert-dismissible fade show' role='alert' data-autohide>
                 <i class='bi bi-{$icon} me-2'></i>{$flash['message']}
                 <button type='button' class='btn-close' data-bs-dismiss='alert'></button>
             </div>";
@@ -114,6 +119,36 @@ function logActivity(string $action, string $table = '', int $recordId = 0, stri
 }
 
 /* ======= PAGINATION ======= */
+
+/**
+ * Envoie un message WhatsApp via UltraMsg (ou service compatible).
+ * Nécessite config/whatsapp.php chargé au préalable.
+ */
+function sendWhatsApp(string $phone, string $message): bool {
+    if (!defined('WA_ENABLED') || !WA_ENABLED) return false;
+    if (!$phone) return false;
+
+    // Normalisation du numéro : chiffres seulement + préfixe pays
+    $phone = preg_replace('/\D/', '', $phone);
+    if (strlen($phone) <= 9) {
+        $phone = (defined('WA_COUNTRY_PREFIX') ? WA_COUNTRY_PREFIX : '221') . $phone;
+    }
+
+    $payload = json_encode(['token' => WA_TOKEN, 'to' => $phone, 'body' => $message]);
+
+    $ch = curl_init(WA_API_URL);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $payload,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 8,
+    ]);
+    $result = curl_exec($ch);
+    curl_close($ch);
+
+    return !empty($result);
+}
 
 function paginate(int $total, int $perPage, int $currentPage): array {
     $totalPages = (int) ceil($total / $perPage);

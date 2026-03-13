@@ -1,0 +1,13 @@
+# Restriction d'accès par adresse IP
+Order Deny,Allow
+Deny from all
+
+# Autoriser localhost
+Allow from 127.0.0.1
+Allow from ::1
+
+# Autoriser le réseau local 192.168.1.x
+Allow from 192.168.1
+
+# Pour autoriser une machine spécifique, ajoute sa ligne :
+# Allow from 192.168.1.5

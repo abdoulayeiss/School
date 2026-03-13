@@ -69,7 +69,6 @@ foreach ($allUsers as $u) {
 $departments = [
     'admin'        => ['label' => 'Administration',  'icon' => 'shield-fill',        'color' => '#ef4444', 'bg' => '#fef2f2', 'border' => '#fecaca'],
     'pedagogie'    => ['label' => 'Pédagogie',       'icon' => 'book-half',          'color' => '#059669', 'bg' => '#f0fdf4', 'border' => '#bbf7d0'],
-    'comptabilite' => ['label' => 'Comptabilité',    'icon' => 'cash-coin',          'color' => '#d97706', 'bg' => '#fffbeb', 'border' => '#fde68a'],
 ];
 
 // Fonction helper pour l'URL de la photo
@@ -85,6 +84,9 @@ function photoUrl(array $user): ?string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion — <?= APP_NAME ?></title>
+    <link rel="icon" type="image/png" href="/school_app/IMG/Logo cercle.png">
+    <link rel="manifest" href="/school_app/manifest.json">
+    <meta name="theme-color" content="#1e3a5f">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -201,10 +203,8 @@ function photoUrl(array $user): ?string {
 
     <!-- ══ Logo ══ -->
     <div class="text-center mb-4">
-        <div style="width:60px;height:60px;background:rgba(255,255,255,.15);border-radius:16px;
-                    display:flex;align-items:center;justify-content:center;margin:0 auto .8rem">
-            <i class="bi bi-mortarboard-fill text-white" style="font-size:1.8rem"></i>
-        </div>
+        <img src="<?= BASE_URL ?>IMG/Logo cercle.png" alt="Logo"
+             style="width:150px;height:150px;object-fit:contain;margin:0 auto 1rem;display:block;filter:drop-shadow(0 8px 24px rgba(0,0,0,.4));transition:transform .3s" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"  >
         <div style="color:#fff;font-size:1.3rem;font-weight:700"><?= APP_NAME ?></div>
     </div>
 
@@ -396,6 +396,11 @@ function togglePass() {
     document.getElementById('selInitiales').textContent = '?';
 })();
 <?php endif; ?>
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/school_app/sw.js');
+}
 </script>
 </body>
 </html>

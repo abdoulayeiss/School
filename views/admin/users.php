@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: ' . $_SERVER['PHP_SELF']); exit;
 }
 
-$roleColors = ['admin' => 'danger', 'pedagogie' => 'success', 'comptabilite' => 'warning'];
+$roleColors = ['admin' => 'danger', 'pedagogie' => 'success'];
 
 $pageTitle = 'Gestion des Utilisateurs';
 $pageKey   = 'users';
