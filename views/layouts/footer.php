@@ -2,6 +2,11 @@
     <!-- Fin main-content -->
     <div class="mt-5 text-center" style="color:#94a3b8;font-size:0.78rem;padding-bottom:1rem">
         Copyright © <?= APP_NAME ?> — Développé par <strong>Jeune Kilifeu</strong> <?= date('Y') ?>
+        <?php
+            $serverIP = $_SERVER['SERVER_ADDR'] ?? gethostbyname(gethostname());
+        ?>
+        &nbsp;|&nbsp; Accès réseau :
+        <strong style="color:#64748b">http://<?= htmlspecialchars($serverIP) ?>/school_app/auth/login.php</strong>
     </div>
 </main>
 
